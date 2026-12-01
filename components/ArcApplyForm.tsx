@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { track } from "@vercel/analytics";
 
-type Status = "idle" | "loading" | "success" | "already" | "error";
+type Status = "idle" | "loading" | "success" | "error";
 
 /**
  * ARC reader application form. Same shape as SubscribeForm: local state, POST
@@ -20,7 +20,7 @@ export function ArcApplyForm() {
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
 
-  const done = status === "success" || status === "already";
+  const done = status === "success";
   const busy = status === "loading";
 
   async function onSubmit(e: React.FormEvent) {
@@ -51,14 +51,14 @@ export function ArcApplyForm() {
         return;
       }
 
-      if (data.status === "already") {
-        setStatus("already");
-        setMessage("You've already applied — I'll be in touch soon.");
-      } else {
-        setStatus("success");
-        setMessage("Application received. Watch your inbox for a decision.");
-      }
-      track("arc_application", { status: data.status ?? "applied" });
+      // One message for every accepted submission, including a repeat from an
+      // address already on file. Telling the caller "you've already applied"
+      // would confirm that this address is known to the programme, which is a
+      // roster of who may hold the unpublished manuscript. Repeat applicants
+      // find out by email instead.
+      setStatus("success");
+      setMessage("Application received. Watch your inbox for a decision.");
+      track("arc_application", { status: "applied" });
       setReason("");
       setGoodreadsUrl("");
       setAmazonProfileUrl("");

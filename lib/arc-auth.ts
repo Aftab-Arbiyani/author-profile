@@ -13,8 +13,45 @@ import { getArcReader, type ArcReader } from "@/lib/arc";
 const COOKIE_NAME = "arc_reader_session";
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
+/**
+ * Minimum secret length. Every guarantee here rests on this one HMAC key: a
+ * short one can be recovered offline from any captured cookie, after which an
+ * attacker mints a valid session for any reader address they choose and reads
+ * the manuscript. 32 hex characters is 128 bits.
+ */
+const MIN_SECRET_LENGTH = 32;
+
+let warnedWeakSecret = false;
+
+/**
+ * Returns the session secret, or null when it is missing or too weak to trust.
+ *
+ * Refusing a weak secret disables reader sign-in entirely rather than running
+ * with a forgeable session, which fails closed: readers see "sign-in isn't
+ * configured" instead of the manuscript being one offline attack away.
+ */
 function getArcSecret() {
-  return process.env.ARC_SESSION_SECRET;
+  const secret = process.env.ARC_SESSION_SECRET?.trim();
+
+  if (!secret) {
+    return null;
+  }
+
+  if (secret.length < MIN_SECRET_LENGTH) {
+    if (!warnedWeakSecret) {
+      warnedWeakSecret = true;
+      console.error(
+        `[arc-auth] ARC_SESSION_SECRET is only ${secret.length} characters, ` +
+          `so reader sign-in is disabled. Use at least ${MIN_SECRET_LENGTH} ` +
+          "(`openssl rand -hex 32`) — a short key can be brute-forced offline " +
+          "from a captured cookie and used to forge any reader's session.",
+      );
+    }
+
+    return null;
+  }
+
+  return secret;
 }
 
 /** Whether reader sign-in can work at all. Mirrors `hasEmailConfig()`. */
@@ -35,12 +72,19 @@ function safeEqual(a: string, b: string) {
  * the email and the expiry, so neither can be forged, swapped, or extended.
  * Base64url-encoding the email keeps the `.` delimiter unambiguous and the
  * cookie charset safe.
+ *
+ * The signed message uses the *encoded* email rather than the raw one. Emails
+ * contain dots, so signing the raw value over dot-separated fields left the
+ * field boundaries ambiguous — two different (email, expiry) pairs could in
+ * principle produce the same signing input. The base64url alphabet excludes
+ * `.` entirely, so every boundary is now unambiguous by construction.
  */
 function signSession(secret: string, emailLower: string, expiresAt: number) {
+  const encodedEmail = Buffer.from(emailLower).toString("base64url");
   const mac = createHmac("sha256", secret)
-    .update(`arc-reader.${emailLower}.${expiresAt}`)
+    .update(`arc-reader.${encodedEmail}.${expiresAt}`)
     .digest("hex");
-  return `${Buffer.from(emailLower).toString("base64url")}.${expiresAt}.${mac}`;
+  return `${encodedEmail}.${expiresAt}.${mac}`;
 }
 
 /** Returns the session's email when the cookie is valid, otherwise null. */

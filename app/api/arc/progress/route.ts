@@ -1,17 +1,22 @@
 import { NextResponse } from "next/server";
-import { getArcSessionEmail } from "@/lib/arc-auth";
-import { getArcReader, saveArcProgress } from "@/lib/arc";
+import { requireActiveReader } from "@/lib/arc-auth";
+import { saveArcProgress } from "@/lib/arc";
 
 /**
  * Reading-position beacon for the ARC reader. Best-effort by design (modelled
  * on incrementBlogPostViews): it always answers { ok: true } so a failed save
  * never surfaces as an error mid-read, but it still verifies the session and
  * the book assignment before writing anything.
+ *
+ * Guarded by `requireActiveReader` rather than a hand-rolled session-plus-status
+ * check, so that the reading-window expiry is enforced here exactly as it is on
+ * the read page itself. The two drifting apart is how a surface quietly ends up
+ * with a weaker guard than the one it belongs to.
  */
 export async function POST(req: Request) {
-  const email = await getArcSessionEmail();
+  const reader = await requireActiveReader();
 
-  if (!email) {
+  if (!reader) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
 
@@ -39,17 +44,13 @@ export async function POST(req: Request) {
   }
 
   // Don't record progress for a book this reader was never given.
-  const reader = await getArcReader(email);
-
-  if (
-    !reader ||
-    reader.status !== "active" ||
-    !reader.bookSlugs.includes(bookSlug)
-  ) {
+  if (!reader.bookSlugs.includes(bookSlug)) {
     return NextResponse.json({ ok: false }, { status: 403 });
   }
 
-  await saveArcProgress(email, bookSlug, chapterOrder, percent);
+  // The email comes from the signed session, never from the request body, so a
+  // reader can only ever move their own bookmark.
+  await saveArcProgress(reader.email, bookSlug, chapterOrder, percent);
 
   return NextResponse.json({ ok: true });
 }

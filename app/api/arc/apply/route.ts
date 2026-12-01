@@ -107,7 +107,14 @@ export async function POST(req: Request) {
       );
       return NextResponse.json({ ok: true, status: "applied" });
     case "duplicate":
-      return NextResponse.json({ ok: true, status: "already" });
+      // Reported identically to a fresh application, on purpose. A distinct
+      // "already applied" reply told an anonymous caller that this address is
+      // on file — and since approved applicants become readers, that is a
+      // directory of who holds the manuscript. It is the same leak the sign-in
+      // endpoint takes care to avoid, so it gets the same answer here.
+      // The applicant still learns their real status, just by email instead.
+      console.warn("[arc/apply] duplicate application reported as applied");
+      return NextResponse.json({ ok: true, status: "applied" });
     case "not-configured":
       return NextResponse.json(
         { error: "Applications aren't available right now." },

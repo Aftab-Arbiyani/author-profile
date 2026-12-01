@@ -29,6 +29,18 @@ export const metadata: Metadata = {
 };
 
 /**
+ * Never cache this route, stated rather than inferred.
+ *
+ * It is already uncacheable in practice, because `requireActiveReader()` reads
+ * cookies and that opts the route out of the full route cache. But that is a
+ * side effect of the guard rather than a decision, and the page it protects is
+ * an unpublished manuscript carrying a per-reader watermark. Were the auth check
+ * ever moved or memoised, the implicit guarantee would vanish silently and Next
+ * could serve one reader's fingerprinted copy to somebody else.
+ */
+export const dynamic = "force-dynamic";
+
+/**
  * The in-browser ARC reader. The manuscript is unpublished work, so this page:
  *   - requires a live, non-revoked reader session AND an explicit assignment,
  *   - renders chapter HTML server-side (nothing is exposed as a fetchable file),

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Analytics } from "@vercel/analytics/next";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { RouteProgress } from "@/components/RouteProgress";
 import "./globals.css";
 
@@ -66,7 +66,7 @@ export default function RootLayout({
       <body>
         <RouteProgress />
         {children}
-        <Analytics />
+        <SiteAnalytics />
       </body>
     </html>
   );

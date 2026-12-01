@@ -41,26 +41,40 @@ Create a `.env.local` in the project root (see `.env.example`). Get the Firebase
 | `FIREBASE_PROJECT_ID`   | yes      | Firebase project id                                                                                          |
 | `FIREBASE_CLIENT_EMAIL` | yes      | Service-account email                                                                                        |
 | `FIREBASE_PRIVATE_KEY`  | yes      | Service-account private key (keep the `\n` escapes, wrap in quotes)                                          |
-| `BLOG_ADMIN_SECRET`     | yes      | Password for the `/admin` blog editor                                                                        |
+| `BLOG_ADMIN_PASSWORD`   | yes      | Password typed at `/admin/login`                                                                             |
+| `BLOG_ADMIN_SESSION_SECRET` | yes  | HMAC key signing the admin session cookie (`openssl rand -hex 32`) — must not equal the password             |
 | `NEXT_PUBLIC_SITE_URL`  | no       | Canonical site URL (defaults to `https://www.aftabarbiyani.com`); used for metadata, sitemap, and canonicals |
-| `ARC_SESSION_SECRET`    | for ARC  | HMAC key for ARC reader sessions (`openssl rand -hex 32`); never reuse `BLOG_ADMIN_SECRET`                   |
-| `RESEND_API_KEY`        | for ARC  | Resend API key — magic-link sign-in and application/approval emails                                          |
-| `EMAIL_FROM`            | no       | Verified sender for ARC emails (defaults to `Aftab Arbiyani <arc@aftabarbiyani.com>`)                        |
+| `ARC_SESSION_SECRET`    | for ARC  | HMAC key for ARC reader sessions (`openssl rand -hex 32`); sign-in is disabled below 32 chars                |
+| `ARC_WATERMARK_SECRET`  | for ARC  | HMAC key for the invisible per-reader manuscript fingerprint (`openssl rand -hex 32`); must differ from `ARC_SESSION_SECRET` |
+| `BREVO_API_KEY`         | for ARC  | Brevo API key — magic-link sign-in and application/approval emails                                           |
+| `EMAIL_FROM`            | no       | Sender for ARC emails, on a Brevo-authenticated domain (defaults to `Aftab Arbiyani <arc@aftabarbiyani.com>`) |
 | `ARC_NOTIFY_EMAIL`      | no       | Author's address for new-application notifications                                                          |
+
+`BLOG_ADMIN_SECRET` is the superseded single variable that served as both the
+admin password and the cookie-signing key. It still works as a fallback for both
+so an existing deployment keeps running, but it logs a warning on every boot:
+because the signed message is predictable, one captured cookie let an attacker
+brute-force that key offline, and the key *was* the password.
 
 ```bash
 FIREBASE_PROJECT_ID=your_project_id
 FIREBASE_CLIENT_EMAIL=your_service_account_email
 FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
-BLOG_ADMIN_SECRET=choose_a_private_password
+BLOG_ADMIN_PASSWORD=choose_a_private_password
+BLOG_ADMIN_SESSION_SECRET=$(openssl rand -hex 32)
 ARC_SESSION_SECRET=$(openssl rand -hex 32)
-RESEND_API_KEY=re_your_api_key
+ARC_WATERMARK_SECRET=$(openssl rand -hex 32)
+BREVO_API_KEY=xkeysib-your_api_key
 # NEXT_PUBLIC_SITE_URL=https://www.aftabarbiyani.com
 # EMAIL_FROM="Aftab Arbiyani <arc@aftabarbiyani.com>"
 # ARC_NOTIFY_EMAIL=you@example.com
 ```
 
-Without Firebase configured, the site still runs — the blog simply shows no posts and subscribe returns "not configured." Without `RESEND_API_KEY`, ARC flows complete but skip sending email (logged as `not-configured`).
+Without Firebase configured, the site still runs — the blog simply shows no posts and subscribe returns "not configured." Without `BREVO_API_KEY`, ARC sign-in returns a 503 and application/approval emails are skipped (logged as `not-configured`).
+
+Without `ARC_WATERMARK_SECRET`, chapters are served with **no** invisible
+fingerprint and a leak cannot be attributed to a reader. This is logged loudly
+but is otherwise silent, so set it before approving the first reader.
 
 ## Routes
 

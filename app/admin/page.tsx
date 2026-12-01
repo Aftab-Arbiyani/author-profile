@@ -65,7 +65,7 @@ export default async function AdminHomePage() {
   }
   if (!hasEmailConfig()) {
     setup.push({
-      label: "RESEND_API_KEY",
+      label: "BREVO_API_KEY",
       detail:
         "Not set — approval emails and magic links are never sent. Copy sign-in links manually from the Readers page.",
     });
