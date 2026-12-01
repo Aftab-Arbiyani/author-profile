@@ -24,7 +24,7 @@ const ERRORS: Record<string, string> = {
 };
 
 const NOTICES: Record<string, string> = {
-  approved: "Reader approved. Approval email sent if Resend is configured.",
+  approved: "Reader approved. Approval email sent if Brevo is configured.",
   rejected: "Application rejected.",
 };
 

@@ -53,6 +53,28 @@ function watermarkSecret(): string | null {
 }
 
 /**
+ * Minimum key length. 32 hex characters is 128 bits — below that an attacker who
+ * has a leaked copy could brute-force the key and then mint a fingerprint that
+ * frames a different reader, which is worse than having no fingerprint at all.
+ */
+const MIN_SECRET_LENGTH = 32;
+
+/** Warn once per process, not once per chapter view. */
+let warned = false;
+
+/**
+ * The one failure in this system that is both silent and unrecoverable after the
+ * fact: with no secret, chapters serve unfingerprinted and nothing says so, and
+ * a leak from that window can never be attributed to anyone. Loud on every
+ * server start until it's fixed.
+ */
+function warnOnce(message: string) {
+  if (warned) return;
+  warned = true;
+  console.error(`[watermark] ${message}`);
+}
+
+/**
  * The reader's fingerprint as a 32-character bit string, or null when no secret
  * is configured (in which case watermarking is skipped entirely rather than
  * emitting a guessable constant).
@@ -61,6 +83,21 @@ export function readerFingerprint(email: string): string | null {
   const secret = watermarkSecret();
 
   if (!secret) {
+    warnOnce(
+      "ARC_WATERMARK_SECRET is not set — manuscript chapters are being served " +
+        "WITHOUT an invisible per-reader fingerprint. A leak from this window " +
+        "cannot be attributed. Generate one with `openssl rand -hex 32`.",
+    );
+    return null;
+  }
+
+  if (secret.length < MIN_SECRET_LENGTH) {
+    warnOnce(
+      `ARC_WATERMARK_SECRET is only ${secret.length} characters — too weak to ` +
+        `resist an offline attack, so fingerprinting is disabled rather than ` +
+        `giving false confidence. Use at least ${MIN_SECRET_LENGTH} ` +
+        `(\`openssl rand -hex 32\`).`,
+    );
     return null;
   }
 

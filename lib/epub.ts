@@ -25,7 +25,19 @@ export type EpubErrorCode =
   | "no-container"
   | "no-opf"
   | "empty-spine"
-  | "drm";
+  | "drm"
+  | "too-large";
+
+/**
+ * Ceiling on the archive's *decompressed* size.
+ *
+ * The upload cap in the import route bounds only the compressed bytes, and zip
+ * compression on repetitive data runs to ratios in the thousands — a 10MB
+ * archive can inflate to many gigabytes and take the process down with it. A
+ * novel's worth of XHTML sits far below this, so the limit is invisible to real
+ * manuscripts and only ever catches something malformed or malicious.
+ */
+const MAX_INFLATED_BYTES = 60 * 1024 * 1024;
 
 export class EpubParseError extends Error {
   constructor(
@@ -407,6 +419,37 @@ function classify(
 }
 
 /**
+ * Total decompressed size the archive declares for its entries.
+ *
+ * Read from the zip's own central directory, which `JSZip.loadAsync` has
+ * already parsed, so this costs nothing and — importantly — nothing has been
+ * inflated yet at the point it is called.
+ *
+ * `_data.uncompressedSize` is JSZip internals rather than public API, hence the
+ * defensive read: an entry that doesn't expose it contributes zero rather than
+ * throwing. That is the honest limit of this check. It stops the ordinary zip
+ * bomb, which declares its enormous size truthfully, but an archive whose
+ * headers lie about their contents would slip past. Catching that would mean
+ * inflating through a counting stream, which is a great deal of machinery for
+ * an endpoint only a signed-in admin can reach.
+ */
+function declaredInflatedBytes(zip: JSZip): number {
+  let total = 0;
+
+  for (const entry of Object.values(zip.files)) {
+    const size = (
+      entry as unknown as { _data?: { uncompressedSize?: unknown } }
+    )._data?.uncompressedSize;
+
+    if (typeof size === "number" && Number.isFinite(size) && size > 0) {
+      total += size;
+    }
+  }
+
+  return total;
+}
+
+/**
  * Unpacks an EPUB and returns its chapters in spine order.
  *
  * Throws `EpubParseError` with a reader-facing message for every failure the
@@ -421,6 +464,19 @@ export async function parseEpub(buffer: Buffer): Promise<EpubParseResult> {
     throw new EpubParseError(
       "not-a-zip",
       "That file isn't a valid EPUB — it couldn't be opened as an archive.",
+    );
+  }
+
+  // Before anything is inflated: refuse an archive that would expand past what
+  // this process can hold. Checked here rather than in the route because it is a
+  // property of the archive, not of the upload.
+  const inflated = declaredInflatedBytes(zip);
+
+  if (inflated > MAX_INFLATED_BYTES) {
+    throw new EpubParseError(
+      "too-large",
+      `That EPUB unpacks to ${Math.round(inflated / (1024 * 1024))}MB, far ` +
+        "more than a manuscript should. It looks damaged, or isn't really a book.",
     );
   }
 

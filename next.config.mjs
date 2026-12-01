@@ -23,6 +23,11 @@ const nextConfig = {
     const noStore = [
       { key: "Cache-Control", value: "no-store, max-age=0, must-revalidate" },
       { key: "X-Robots-Tag", value: "noindex, nofollow" },
+      // No outbound request from these pages may carry the URL that produced
+      // it. On /arc/verify that URL contains the raw single-use magic-link
+      // token, and a token captured before the reader presses Continue is a
+      // full account takeover inside its 15-minute window.
+      { key: "Referrer-Policy", value: "no-referrer" },
     ];
 
     return [
@@ -31,6 +36,11 @@ const nextConfig = {
       { source: "/arc/review/:path*", headers: noStore },
       { source: "/arc/signin", headers: noStore },
       { source: "/arc/verify", headers: noStore },
+      // The admin renders full manuscript chapters in the chapter editor, so it
+      // gets the same treatment as the reader area. These pages all read a
+      // session cookie and are therefore already dynamic; this is symmetry, so
+      // that no manuscript-bearing surface depends on that being remembered.
+      { source: "/admin/:path*", headers: noStore },
     ];
   },
 };

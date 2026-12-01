@@ -1,0 +1,48 @@
+rules_version = '2';
+
+// Deny every client-side read and write, unconditionally.
+//
+// This site never talks to Firestore from the browser. There is no Firebase
+// client SDK in package.json, no NEXT_PUBLIC_FIREBASE_* variable, and no API
+// key reaches the page. Every read and write goes through firebase-admin on the
+// server (lib/firestore.ts), and the Admin SDK bypasses these rules entirely —
+// so locking everything down here costs the application nothing.
+//
+// Why this file has to exist at all: because the Admin SDK ignores rules, the
+// site behaves identically whether the rules are open or shut, and no amount of
+// reading the application code will tell you which it is. A project left in
+// test mode would expose arcBooks/{slug}/chapters — the unpublished manuscript —
+// to anyone holding the project ID, over the plain Firestore REST API. That path
+// never touches the site: no session, no watermark, no read throttle, no log.
+//
+// Deploy with:  firebase deploy --only firestore:rules
+// Then verify in the console that the Rules tab shows `allow read, write: if false`,
+// and confirm an unauthenticated REST read of a chapter returns PERMISSION_DENIED.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+
+
+//rules_version = '2';
+//old rule
+//service cloud.firestore {
+//  match /databases/{database}/documents {
+
+    // This rule allows anyone with your Firestore database reference to view, edit,
+    // and delete all data in your Firestore database. It is useful for getting
+    // started, but it is configured to expire after 30 days because it
+    // leaves your app open to attackers. At that time, all client
+    // requests to your Firestore database will be denied.
+    //
+    // Make sure to write security rules for your app before that time, or else
+    // all client requests to your Firestore database will be denied until you Update
+    // your rules
+//    match /{document=**} {
+//      allow read, write: if request.time < timestamp.date(2026, 5, 19);
+//    }
+//  }
+//}

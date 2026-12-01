@@ -29,7 +29,7 @@ const ERRORS: Record<string, string> = {
   "missing-config": "Firebase is not configured — nothing was saved.",
   failed: "That action failed. Check the server logs and try again.",
   "invalid-email": "Enter a valid email address.",
-  "link-failed": "Couldn't send the sign-in link. Check Resend configuration.",
+  "link-failed": "Couldn't send the sign-in link. Check Brevo configuration.",
 };
 
 const NOTICES: Record<string, string> = {

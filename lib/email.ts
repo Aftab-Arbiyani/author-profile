@@ -1,12 +1,14 @@
-import { Resend } from "resend";
-
 /**
- * Transactional email for the ARC reader program, sent via Resend.
+ * Transactional email for the ARC reader program, sent via Brevo.
  *
  * Follows the same graceful-degradation convention as lib/firestore.ts: when
- * RESEND_API_KEY is missing every send returns "not-configured" instead of
+ * BREVO_API_KEY is missing every send returns "not-configured" instead of
  * throwing, so flows that trigger email (apply, approve, sign-in) still
  * complete — the email is simply skipped and logged.
+ *
+ * Talks to Brevo's REST API with `fetch` rather than the `@getbrevo/brevo`
+ * SDK. It is a single POST, so the SDK would buy nothing but a large dependency
+ * and its bundling quirks under Next.js.
  */
 
 export type SendResult = "sent" | "not-configured" | "error";
@@ -16,19 +18,41 @@ const SITE_URL =
 
 const DEFAULT_FROM = "Aftab Arbiyani <arc@aftabarbiyani.com>";
 
+const BREVO_ENDPOINT = "https://api.brevo.com/v3/smtp/email";
+
+/**
+ * Ceiling on a single send.
+ *
+ * Sign-in sends run inside `after()` (see app/api/arc/signin/route.ts), which
+ * keeps the serverless invocation alive until they settle — so a provider that
+ * accepts the connection and then stalls would hold it open indefinitely
+ * without this.
+ */
+const SEND_TIMEOUT_MS = 10_000;
+
 export function hasEmailConfig() {
-  return Boolean(process.env.RESEND_API_KEY);
+  return Boolean(process.env.BREVO_API_KEY);
 }
 
-function getResend() {
-  if (!hasEmailConfig()) {
-    return null;
+/**
+ * Splits `EMAIL_FROM` into the `{ name, email }` shape Brevo expects.
+ *
+ * The variable keeps the familiar `"Aftab Arbiyani <arc@aftabarbiyani.com>"`
+ * form that Resend took directly, so no deployment has to change its value —
+ * only this module knows the difference. A bare address with no display name
+ * works too.
+ */
+function sender(): { name?: string; email: string } {
+  const raw = (process.env.EMAIL_FROM ?? DEFAULT_FROM).trim();
+  const match = raw.match(/^(.*?)\s*<\s*([^<>\s]+)\s*>$/);
+
+  if (!match) {
+    return { email: raw };
   }
-  return new Resend(process.env.RESEND_API_KEY);
-}
 
-function fromAddress() {
-  return process.env.EMAIL_FROM ?? DEFAULT_FROM;
+  const name = match[1].trim().replace(/^"(.*)"$/, "$1").trim();
+
+  return name ? { name, email: match[2] } : { email: match[2] };
 }
 
 /** Minimal HTML shell shared by every ARC email. Content must be pre-escaped. */
@@ -54,29 +78,58 @@ async function send(
   subject: string,
   html: string,
 ): Promise<SendResult> {
-  const resend = getResend();
+  const apiKey = process.env.BREVO_API_KEY;
 
-  if (!resend) {
-    console.warn(`[${fnName}] RESEND_API_KEY not set — email to ${to} skipped.`);
+  if (!apiKey) {
+    console.warn(`[${fnName}] BREVO_API_KEY not set — email to ${to} skipped.`);
     return "not-configured";
   }
 
   try {
-    const { error } = await resend.emails.send({
-      from: fromAddress(),
-      to,
-      subject,
-      html,
+    const res = await fetch(BREVO_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "api-key": apiKey,
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify({
+        sender: sender(),
+        to: [{ email: to }],
+        subject,
+        htmlContent: html,
+      }),
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+      // Never let a framework cache sit in front of an email send.
+      cache: "no-store",
     });
 
-    if (error) {
-      console.error(`[${fnName}]`, error);
+    // Brevo answers 201 Created on success.
+    if (!res.ok) {
+      // Brevo's error bodies carry a code and message about the request, not a
+      // copy of it — so this is safe to log, unlike `html`, which for a
+      // magic-link send contains a live single-use credential. Truncated
+      // regardless, since an error page from a proxy could be anything.
+      let detail = "";
+
+      try {
+        detail = (await res.text()).slice(0, 300);
+      } catch {
+        detail = "(no response body)";
+      }
+
+      console.error(`[${fnName}] Brevo returned ${res.status}: ${detail}`);
       return "error";
     }
 
     return "sent";
   } catch (err) {
-    console.error(`[${fnName}]`, err);
+    // Covers the abort above and any network-level failure. The error is logged
+    // without the payload for the same reason as above.
+    console.error(
+      `[${fnName}] Brevo request failed:`,
+      err instanceof Error ? err.message : err,
+    );
     return "error";
   }
 }
