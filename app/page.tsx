@@ -57,6 +57,7 @@ const personJsonLd = {
   "@id": "https://www.aftabarbiyani.com/#person",
   name: "Aftab Arbiyani",
   url: "https://www.aftabarbiyani.com",
+  image: "https://www.aftabarbiyani.com/aftab-arbiyani.jpg",
   description:
     "Aftab Arbiyani is a psychological mystery writer and software engineer based in India, and the author of the debut novel The Probationers, a snowbound abbey murder mystery about faith, exile, and secrecy.",
   sameAs: [
@@ -330,7 +331,7 @@ export default async function Home() {
 
       <section className="section split" id="book">
         <div>
-          <p className="eyebrow">Featured book</p>
+          <p className="eyebrow">Featured book · The Probationers, a locked-room mystery</p>
           <h2>Belonging can become a locked room.</h2>
         </div>
         <p>
