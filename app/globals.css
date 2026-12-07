@@ -303,8 +303,19 @@ h1 {
   margin: 0;
 }
 
+/* Author headshot under a section heading (About page) */
+.authorPortrait {
+  border-radius: 50%;
+  display: block;
+  height: auto;
+  margin-top: clamp(24px, 4vw, 36px);
+  max-width: 100%;
+  width: clamp(160px, 22vw, 260px);
+}
+
 /* Multi-paragraph body copy inside a .section column */
 .section .prose {
+  align-content: start; /* don't spread paragraphs when the other column is taller */
   display: grid;
   gap: 1.15em;
 }

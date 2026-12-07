@@ -25,7 +25,8 @@ const SAMPLE_URL = "https://read.amazon.com/sample/B0GX33TZC3?clientId=share";
 const BOOK_URL = "https://www.aftabarbiyani.com/books/the-probationers";
 
 export const metadata: Metadata = {
-  title: "The Probationers: A Psychological Mystery",
+  // Absolute so the layout template doesn't append a second "| Aftab Arbiyani".
+  title: { absolute: "The Probationers by Aftab Arbiyani | Monastery Murder Mystery" },
   description:
     "The Probationers by Aftab Arbiyani: six postulants, one snowbound abbey, a novice master dead beneath the bell tower. A locked-room mystery in Kindle & paperback.",
   alternates: {
@@ -140,6 +141,21 @@ const questions = [
       "A closed-circle, locked-room whodunit with psychological depth, set inside a snowbound Benedictine monastery. It is written for readers of Agatha Christie and Tana French.",
   },
   {
+    question: "Where is The Probationers set?",
+    answer:
+      "In the Abbazia di San Gerolamo, a fictional Benedictine monastery high in the Umbrian hills of central Italy, during a mid-winter week when snow closes every road off the mountain.",
+  },
+  {
+    question: "Who wrote The Probationers?",
+    answer:
+      "The Probationers is the debut novel of Aftab Arbiyani, a psychological mystery writer. It was published in 2026.",
+  },
+  {
+    question: "What books are similar to The Probationers?",
+    answer:
+      "Readers who enjoy The Name of the Rose by Umberto Eco, Agatha Christie's closed-circle mysteries such as Murder on the Orient Express, Louise Penny's The Beautiful Mystery, or the psychological depth of Tana French will find familiar pleasures here.",
+  },
+  {
     question: "Can I read a sample before buying?",
     answer:
       "Yes. You can read the opening pages of The Probationers for free through Amazon's Kindle sample.",
@@ -165,8 +181,8 @@ const faqJsonLd = {
 };
 
 const details = [
-  "Murder Mystery",
-  "Umbrian Monastery",
+  "Locked-Room Murder Mystery",
+  "Snowbound Umbrian Monastery",
   "Kindle & Paperback",
   "361 pages",
 ];
@@ -285,7 +301,7 @@ export default async function TheProbationersPage() {
 
       <section className="section split" id="synopsis">
         <div>
-          <p className="eyebrow">Synopsis</p>
+          <p className="eyebrow">Synopsis · A monastery murder mystery</p>
           <h2>Belonging can become a locked room.</h2>
         </div>
         <div className="prose">
@@ -324,7 +340,7 @@ export default async function TheProbationersPage() {
 
       <section className="section">
         <div>
-          <p className="eyebrow">The puzzle</p>
+          <p className="eyebrow">The locked-room puzzle</p>
           <h2>The body is on the wrong side of the tower.</h2>
         </div>
         <div className="prose">
@@ -347,7 +363,7 @@ export default async function TheProbationersPage() {
 
       <section className="section">
         <div>
-          <p className="eyebrow">For readers of</p>
+          <p className="eyebrow">Books like The Name of the Rose</p>
           <h2>Christie&apos;s puzzles, French&apos;s psychology.</h2>
         </div>
         <div className="prose">

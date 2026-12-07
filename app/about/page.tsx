@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { BuyOnAmazon } from "@/components/BuyOnAmazon";
@@ -45,6 +46,7 @@ const personJsonLd = {
   "@id": "https://www.aftabarbiyani.com/#person",
   name: "Aftab Arbiyani",
   url: "https://www.aftabarbiyani.com",
+  image: "https://www.aftabarbiyani.com/aftab-arbiyani.jpg",
   jobTitle: "Author",
   description:
     "Aftab Arbiyani is a psychological mystery writer and software engineer based in India, and the author of the debut novel The Probationers, a snowbound abbey murder mystery about faith, exile, and secrecy.",
@@ -138,6 +140,14 @@ export default async function AboutPage() {
         <div>
           <p className="eyebrow">The writer</p>
           <h2>Engineer by day, mystery writer by night.</h2>
+          <Image
+            className="authorPortrait"
+            src="/aftab-arbiyani.jpg"
+            alt="Portrait of author Aftab Arbiyani"
+            width={512}
+            height={512}
+            sizes="(max-width: 820px) 200px, 260px"
+          />
         </div>
         <div className="prose">
           <p>
