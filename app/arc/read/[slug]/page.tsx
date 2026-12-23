@@ -179,7 +179,7 @@ export default async function ArcReadPage({ params, searchParams }: Props) {
         </div>
 
         <p className="arcWatermarkLine">
-          Advance copy prepared for {reader.name || reader.email} ·{" "}
+          Copy prepared for {reader.name || reader.email} ·{" "}
           {reader.email}. Please don&apos;t share or forward it.
         </p>
 
@@ -247,7 +247,7 @@ function SlowDown({ bookTitle }: { bookTitle: string }) {
           <p className="eyebrow">One moment</p>
           <h2>You&apos;re turning pages quickly.</h2>
           <p>
-            To protect an unpublished manuscript, reading pauses briefly when a
+            To protect the book, reading pauses briefly when a
             lot of chapters are opened in a short burst. Nothing has changed
             about your access and your place is saved — this chapter will open
             again in a few minutes.

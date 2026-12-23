@@ -12,7 +12,7 @@ type Props = {
 };
 
 export const metadata: Metadata = {
-  title: "Write Your ARC Review",
+  title: "Write Your Review",
   robots: { index: false, follow: false },
 };
 
@@ -105,7 +105,7 @@ export default async function ArcReviewPage({ params, searchParams }: Props) {
               <p className="arcAuthFoot">
                 Posting it on Amazon or Goodreads too is the single most useful
                 thing you can do for the book. When you do, please mention that
-                you received a free advance copy — reviewers are expected to
+                you received a free copy — reviewers are expected to
                 disclose that, and it costs the review nothing.
               </p>
             </div>
@@ -168,8 +168,7 @@ export default async function ArcReviewPage({ params, searchParams }: Props) {
                 Reviews are published by the author before they appear on the
                 book&apos;s page. Your first name and last initial are shown —
                 never your email address. If you post this on Amazon or
-                Goodreads as well, please mention there that you received a free
-                advance copy.
+                Goodreads as well, please mention there that you received a free copy.
               </p>
             </form>
           )}

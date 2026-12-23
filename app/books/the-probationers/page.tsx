@@ -475,9 +475,9 @@ export default async function TheProbationersPage() {
           <p className="eyebrow">Newsletter</p>
           <h2>Get early access to the next mystery.</h2>
           <p className="arcCrossLink">
-            Want to read it before publication?{" "}
+            This Christmas, read The Probationers free.{" "}
             <Link className="textLink" href="/arc">
-              Apply to the ARC reader team →
+              Get your copy →
             </Link>
           </p>
         </div>

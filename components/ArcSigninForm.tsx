@@ -41,7 +41,7 @@ export function ArcSigninForm() {
 
       setStatus("sent");
       setMessage(
-        "If that address belongs to an approved ARC reader, a sign-in link is on its way. It expires in 15 minutes.",
+        "If that address belongs to an approved reader, a sign-in link is on its way. It expires in 15 minutes.",
       );
     } catch {
       setStatus("error");

@@ -7,7 +7,7 @@ import { BrandMark } from "@/components/BrandMark";
 import { requireActiveReader } from "@/lib/arc-auth";
 
 export const metadata: Metadata = {
-  title: "ARC Reader Sign In",
+  title: "Reader Sign In",
   robots: { index: false, follow: false },
 };
 
@@ -26,13 +26,13 @@ export default async function ArcSigninPage() {
         </nav>
 
         <div className="arcAuthCard">
-          <p className="eyebrow">ARC readers</p>
+          <p className="eyebrow">Readers</p>
           <h1 className="arcAuthTitle">Sign in to your library</h1>
           <ArcSigninForm />
           <p className="arcAuthFoot">
-            Not an ARC reader yet?{" "}
+            Don&apos;t have a copy yet?{" "}
             <Link className="textLink" href="/arc">
-              Apply to join the team →
+              Get the Christmas gift →
             </Link>
           </p>
         </div>

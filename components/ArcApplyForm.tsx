@@ -57,7 +57,7 @@ export function ArcApplyForm() {
       // roster of who may hold the unpublished manuscript. Repeat applicants
       // find out by email instead.
       setStatus("success");
-      setMessage("Application received. Watch your inbox for a decision.");
+      setMessage("Request received. Watch your inbox.");
       track("arc_application", { status: "applied" });
       setReason("");
       setGoodreadsUrl("");
@@ -98,12 +98,12 @@ export function ArcApplyForm() {
         disabled={busy || done}
       />
 
-      <label htmlFor="arc-reason">Why you&apos;d like to read early</label>
+      <label htmlFor="arc-reason">What do you like to read?</label>
       <textarea
         id="arc-reason"
         name="reason"
         rows={4}
-        placeholder="Tell me what you read, where you review, and why this book appeals to you."
+        placeholder="A favourite book or two, and why this one appeals to you (at least 20 characters)."
         value={reason}
         onChange={(e) => setReason(e.target.value)}
         required
@@ -137,7 +137,7 @@ export function ArcApplyForm() {
       />
 
       <button type="submit" className="arcApplyButton" disabled={busy || done}>
-        {busy ? "Sending…" : done ? "Applied ✓" : "Apply to read early"}
+        {busy ? "Sending…" : done ? "Requested ✓" : "Get my free copy"}
       </button>
 
       {/* Honeypot — hidden from people, tempting to bots. */}
@@ -164,9 +164,7 @@ export function ArcApplyForm() {
         </p>
       ) : (
         <p>
-          Applications are read personally. Approved readers get the manuscript
-          in their browser before publication, and are invited to leave an
-          honest review.
+          I approve requests by hand. Once approved, you read the book in your browser. A review is welcome but never required.
         </p>
       )}
     </form>

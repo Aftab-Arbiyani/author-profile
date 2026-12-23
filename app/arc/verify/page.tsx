@@ -11,7 +11,7 @@ type Props = {
 };
 
 export const metadata: Metadata = {
-  title: "Confirm ARC Sign In",
+  title: "Confirm Sign In",
   robots: { index: false, follow: false },
 };
 
@@ -44,7 +44,7 @@ export default async function ArcVerifyPage({ searchParams }: Props) {
         </nav>
 
         <div className="arcAuthCard">
-          <p className="eyebrow">ARC readers</p>
+          <p className="eyebrow">Readers</p>
 
           {error ? (
             <>
@@ -72,7 +72,7 @@ export default async function ArcVerifyPage({ searchParams }: Props) {
             <>
               <h1 className="arcAuthTitle">You&apos;re nearly in</h1>
               <p className="arcAuthBody">
-                Confirm below to open your ARC library on this device. This link
+                Confirm below to open your reading library on this device. This link
                 works once.
               </p>
               <form action={redeemAction} className="arcAuthForm">

@@ -67,7 +67,7 @@ export function formatReviewMonth(iso: string): string {
 function abbreviateName(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
 
-  if (parts.length === 0) return "ARC reader";
+  if (parts.length === 0) return "Reader";
   if (parts.length === 1) return parts[0];
 
   return `${parts[0]} ${parts[parts.length - 1].charAt(0).toUpperCase()}.`;
@@ -161,5 +161,5 @@ export async function getBookReviews(bookSlug: string): Promise<BookReviews> {
 export function reviewSourceLabel(source: PublicReview["source"]): string {
   return source === "amazon"
     ? "Verified purchase"
-    : "Received a free advance copy";
+    : "Received a free copy";
 }

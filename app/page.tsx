@@ -451,9 +451,9 @@ export default async function Home() {
           <p className="eyebrow">Newsletter</p>
           <h2>Get early access to the next mystery.</h2>
           <p className="arcCrossLink">
-            Want to read it before publication and review it?{" "}
+            This Christmas, read The Probationers free.{" "}
             <Link className="textLink" href="/arc">
-              Join the ARC reader team →
+              Get your copy →
             </Link>
           </p>
         </div>

@@ -145,9 +145,9 @@ export async function sendMagicLinkEmail(
   return send(
     "sendMagicLinkEmail",
     email,
-    "Your ARC library sign-in link",
+    "Your reading library sign-in link",
     emailShell(`<p>Hello,</p>
-<p>Use the button below to sign in to your ARC library. The link works once and expires in 15 minutes.</p>
+<p>Use the button below to sign in to your reading library. The link works once and expires in 15 minutes.</p>
 <p style="margin: 28px 0;"><a href="${url}" style="background: #171512; color: #f5f1e8; padding: 12px 24px; border-radius: 24px; text-decoration: none;">Sign in to your library</a></p>
 <p style="color: #6b645c; font-size: 14px;">If you didn't request this link, you can safely ignore this email.</p>`),
   );
@@ -161,9 +161,9 @@ export async function sendApplicationReceivedEmail(
   return send(
     "sendApplicationReceivedEmail",
     email,
-    "Your ARC reader application was received",
+    "Your Christmas reading gift request",
     emailShell(`<p>Hi ${esc(name)},</p>
-<p>Thanks for applying to the ARC reader program. I read every application personally and will get back to you soon.</p>
+<p>Thanks for asking for a copy of The Probationers. I look at every request myself and will get back to you soon.</p>
 <p>— Aftab</p>`),
   );
 }
@@ -180,12 +180,12 @@ export async function sendApplicationApprovedEmail(
   return send(
     "sendApplicationApprovedEmail",
     email,
-    "You're in — welcome to the ARC team",
+    "Your Christmas reading gift is ready",
     emailShell(`<p>Hi ${esc(name)},</p>
-<p>Great news: your ARC reader application has been approved. You now have early access to read before anyone else.</p>
-<p style="margin: 28px 0;"><a href="${SITE_URL}/arc/signin" style="background: #171512; color: #f5f1e8; padding: 12px 24px; border-radius: 24px; text-decoration: none;">Sign in to your ARC library</a></p>
+<p>Merry Christmas! Your request is approved, and your free copy is waiting for you. It stays open for 30 days.</p>
+<p style="margin: 28px 0;"><a href="${SITE_URL}/arc/signin" style="background: #171512; color: #f5f1e8; padding: 12px 24px; border-radius: 24px; text-decoration: none;">Sign in to your library</a></p>
 <p>Enter this email address on the sign-in page and you'll receive a one-time link — no password needed.</p>
-<p>When you've finished reading, I'd be grateful for your honest review.</p>
+<p>If you'd like to share an honest review when you finish, I'd be grateful. There's no obligation.</p>
 <p>— Aftab</p>`),
   );
 }

@@ -13,7 +13,7 @@ import {
 import { getArcBook, getArcProgress, getArcReview } from "@/lib/arc";
 
 export const metadata: Metadata = {
-  title: "My ARC Library",
+  title: "My Reading Library",
   robots: { index: false, follow: false },
 };
 
@@ -87,14 +87,14 @@ export default async function ArcLibraryPage() {
           </button>
         </nav>
         <div className="arcLibraryIntro">
-          <p className="eyebrow">ARC library</p>
+          <p className="eyebrow">Reading library</p>
           <h1 className="arcLibraryTitle">
             Welcome back{reader.name ? `, ${reader.name.split(" ")[0]}` : ""}.
           </h1>
           <p className="arcLibraryLede">
             {entries.length === 0
-              ? "Nothing to read just yet — you'll get an email the moment a manuscript is assigned to you."
-              : "Your advance copies are below. Read in your browser; your place is saved as you go."}
+              ? "Nothing to read just yet — you'll get an email the moment a book is added to your library."
+              : "Your books are below. Read in your browser; your place is saved as you go."}
           </p>
         </div>
       </section>
@@ -216,15 +216,13 @@ function AccessEndedPage({
           </button>
         </nav>
         <div className="arcLibraryIntro">
-          <p className="eyebrow">ARC library</p>
+          <p className="eyebrow">Reading library</p>
           <h1 className="arcLibraryTitle">
             Your reading window has ended
             {name ? `, ${name.split(" ")[0]}` : ""}.
           </h1>
           <p className="arcLibraryLede">
-            Advance copies stay open for a limited time while a book is still
-            unpublished. Yours has now closed, so the manuscript is no longer
-            available here.
+            Free copies stay open for a limited time. Yours has now closed, so the book is no longer available here.
             {books.length > 0 && " Your review is still open, though."}
           </p>
         </div>
