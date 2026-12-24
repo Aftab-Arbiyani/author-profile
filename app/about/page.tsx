@@ -1,7 +1,8 @@
-import Image from "next/image";
+// import Image from "next/image"; // re-enable with the author portrait
 import Link from "next/link";
 import type { Metadata } from "next";
 import { BuyOnAmazon } from "@/components/BuyOnAmazon";
+import { AppleBooksBadge } from "@/components/AppleBooksBadge";
 import { SiteFooter } from "@/components/SiteFooter";
 import { BrandMark } from "@/components/BrandMark";
 import { detectStoreCode } from "@/lib/detect-store";
@@ -127,12 +128,25 @@ export default async function AboutPage() {
           </div>
         </nav>
         <div className="simpleHeroCopy">
-          <p className="eyebrow">About</p>
-          <h1>About Aftab Arbiyani</h1>
-          <p className="lede">
-            Psychological mystery fiction, written by an engineer who has always
-            been drawn to closed systems and the secrets they keep.
-          </p>
+          <div>
+            <p className="eyebrow">About</p>
+            <h1>About Aftab Arbiyani</h1>
+            <p className="lede">
+              Psychological mystery fiction, written by an engineer who has
+              always been drawn to closed systems and the secrets they keep.
+            </p>
+          </div>
+          {/* TODO: author portrait hidden until its placement is reworked.
+          <Image
+            className="authorPortrait"
+            src="/aftab-arbiyani.jpg"
+            alt="Portrait of author Aftab Arbiyani"
+            width={512}
+            height={512}
+            priority
+            sizes="(max-width: 820px) 160px, 300px"
+          />
+          */}
         </div>
       </section>
 
@@ -140,14 +154,6 @@ export default async function AboutPage() {
         <div>
           <p className="eyebrow">The writer</p>
           <h2>Engineer by day, mystery writer by night.</h2>
-          <Image
-            className="authorPortrait"
-            src="/aftab-arbiyani.jpg"
-            alt="Portrait of author Aftab Arbiyani"
-            width={512}
-            height={512}
-            sizes="(max-width: 820px) 200px, 260px"
-          />
         </div>
         <div className="prose">
           <p>
@@ -210,6 +216,7 @@ export default async function AboutPage() {
               showSwitcher={false}
               label="Read The Probationers"
             />
+            <AppleBooksBadge />
             <Link className="button secondary" href="/books/the-probationers">
               Full synopsis &amp; details
             </Link>

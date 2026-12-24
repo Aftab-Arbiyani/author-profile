@@ -5,6 +5,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { BrandMark } from "@/components/BrandMark";
 import { detectStoreCode } from "@/lib/detect-store";
 import { storeUrl, AMAZON_LINK_REL } from "@/lib/amazon";
+import { APPLE_BOOKS_URL, APPLE_BOOKS_LINK_REL } from "@/lib/apple-books";
 import { jsonLdScript } from "@/lib/jsonld";
 
 const ASIN = "B0GX33TZC3";
@@ -65,7 +66,7 @@ const facts: { label: string; value: React.ReactNode }[] = [
   { label: "Title", value: "The Probationers" },
   { label: "Author", value: "Aftab Arbiyani" },
   { label: "Genre", value: "Psychological murder mystery / closed-circle whodunit" },
-  { label: "Formats", value: "Kindle ebook and paperback (361 pages)" },
+  { label: "Formats", value: "Ebook (Kindle and Apple Books) and paperback (361 pages)" },
   { label: "Paperback ISBN", value: "9798197795472" },
   { label: "Kindle ASIN", value: "B0GX33TZC3" },
   { label: "Publication date", value: "May 15, 2026" },
@@ -207,6 +208,14 @@ export default async function PressPage() {
               <dd>
                 <a href={buyHref} target="_blank" rel={AMAZON_LINK_REL}>
                   Amazon
+                </a>{" "}
+                &middot;{" "}
+                <a
+                  href={APPLE_BOOKS_URL}
+                  target="_blank"
+                  rel={APPLE_BOOKS_LINK_REL}
+                >
+                  Apple Books
                 </a>{" "}
                 &middot;{" "}
                 <Link className="textLink" href="/books/the-probationers">
