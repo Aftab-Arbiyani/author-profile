@@ -2,6 +2,8 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { BuyOnAmazon } from "@/components/BuyOnAmazon";
+import { AppleBooksBadge } from "@/components/AppleBooksBadge";
+import { APPLE_BOOKS_URL } from "@/lib/apple-books";
 import { SamplePreview } from "@/components/SamplePreview";
 import { SubscribeForm } from "@/components/SubscribeForm";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -28,7 +30,7 @@ export const metadata: Metadata = {
   // Absolute so the layout template doesn't append a second "| Aftab Arbiyani".
   title: { absolute: "The Probationers by Aftab Arbiyani | Monastery Murder Mystery" },
   description:
-    "The Probationers by Aftab Arbiyani: six postulants, one snowbound abbey, a novice master dead beneath the bell tower. A locked-room mystery in Kindle & paperback.",
+    "The Probationers by Aftab Arbiyani: six postulants, one snowbound abbey, a novice master dead beneath the bell tower. A locked-room mystery on Kindle, Apple Books & paperback.",
   alternates: {
     canonical: "/books/the-probationers",
   },
@@ -81,11 +83,20 @@ const bookJsonLd = {
         "@type": "ReadAction",
         target: "https://www.amazon.com/dp/B0GX33TZC3",
       },
-      offers: {
-        "@type": "Offer",
-        availability: "https://schema.org/InStock",
-        url: "https://www.amazon.com/dp/B0GX33TZC3",
-      },
+      offers: [
+        {
+          "@type": "Offer",
+          availability: "https://schema.org/InStock",
+          url: "https://www.amazon.com/dp/B0GX33TZC3",
+          seller: { "@type": "Organization", name: "Amazon" },
+        },
+        {
+          "@type": "Offer",
+          availability: "https://schema.org/InStock",
+          url: APPLE_BOOKS_URL,
+          seller: { "@type": "Organization", name: "Apple Books" },
+        },
+      ],
     },
     {
       "@type": "Book",
@@ -128,7 +139,7 @@ const questions = [
   {
     question: "Is The Probationers available in paperback and ebook?",
     answer:
-      "Yes. The Probationers is available on Amazon as a Kindle ebook and as a 361-page paperback, and ships internationally.",
+      "Yes. The ebook is available on Amazon Kindle and Apple Books, and the 361-page paperback is available on Amazon, which ships internationally.",
   },
   {
     question: "Is it a standalone novel or part of a series?",
@@ -163,7 +174,7 @@ const questions = [
   {
     question: "Can I buy it outside the United States?",
     answer:
-      "Yes. The buy links on this page route to your regional Amazon store, and you can switch stores manually if you prefer a different marketplace.",
+      "Yes. The Amazon links on this page route to your regional Amazon store, and you can switch stores manually if you prefer a different marketplace. The Apple Books link opens the book in your own country's Apple Books store.",
   },
 ];
 
@@ -183,7 +194,7 @@ const faqJsonLd = {
 const details = [
   "Locked-Room Murder Mystery",
   "Snowbound Umbrian Monastery",
-  "Kindle & Paperback",
+  "Kindle, Apple Books & Paperback",
   "361 pages",
 ];
 
@@ -258,13 +269,13 @@ export default async function TheProbationersPage() {
               />
             </div>
             <div className="bookInfo">
-              <span>Available now · Kindle &amp; paperback</span>
+              <span>Available now · Kindle, Apple Books &amp; paperback</span>
               <p className="bookGenre">Psychological Murder Mystery / Whodunit</p>
               <p>
                 A locked-room mystery set inside a Benedictine monastery in the
                 Umbrian hills, where six novices, one body, and sixty-four years
-                of buried secrets converge. Available as a Kindle ebook and a
-                361-page paperback.
+                of buried secrets converge. The ebook is available on Kindle
+                and Apple Books, and the paperback runs 361 pages.
               </p>
               <p
                 className="ratingSummary"
@@ -276,7 +287,8 @@ export default async function TheProbationersPage() {
                 {AVERAGE_RATING.toFixed(1)} · {REVIEW_COUNT} verified reviews
               </p>
               <div className="bookMeta">
-                <span>Paperback ISBN 9798197795472</span>
+                <span className="bookMetaNote">Paperback ISBN 9798197795472</span>
+                <AppleBooksBadge />
                 <BuyOnAmazon
                   asin={ASIN}
                   initialCode={storeCode}

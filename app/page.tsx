@@ -3,6 +3,7 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import { getBlogPosts } from "@/lib/firestore";
 import { BuyOnAmazon } from "@/components/BuyOnAmazon";
+import { AppleBooksBadge } from "@/components/AppleBooksBadge";
 import { SamplePreview } from "@/components/SamplePreview";
 import { SubscribeForm } from "@/components/SubscribeForm";
 import { detectStoreCode } from "@/lib/detect-store";
@@ -22,7 +23,7 @@ import {
 export const metadata: Metadata = {
   title: "Aftab Arbiyani | Author of Psychological Mystery Fiction",
   description:
-    "Aftab Arbiyani writes psychological mystery fiction. His debut novel The Probationers is a snowbound abbey murder mystery available on Amazon.",
+    "Aftab Arbiyani writes psychological mystery fiction. His debut novel The Probationers is a snowbound abbey murder mystery on Amazon and Apple Books.",
   alternates: {
     canonical: "/",
   },
@@ -118,7 +119,7 @@ const questions = [
   {
     question: "Is The Probationers available in paperback and ebook?",
     answer:
-      "Yes. The Probationers is available on Amazon as a Kindle ebook and a 361-page paperback, and it ships internationally.",
+      "Yes. The ebook is available on Amazon Kindle and Apple Books, and the 361-page paperback is available on Amazon, which ships internationally.",
   },
   {
     question: "Will there be more books?",
@@ -155,7 +156,7 @@ const details = [
 const books = [
   {
     title: "The Probationers",
-    status: "Available now · Kindle & paperback",
+    status: "Available now · Kindle, Apple Books & paperback",
     genre: "Psychological Murder Mystery / Whodunit",
     description:
       "Six postulants. One snowbound abbey. A novice master found dead beneath the bell tower, and a truth hidden inside a lifetime of devotion.",
@@ -301,6 +302,7 @@ export default async function Home() {
                 <p className="bookGenre">{book.genre}</p>
                 <p>{book.description}</p>
                 <div className="bookMeta">
+                  <AppleBooksBadge />
                   <BuyOnAmazon
                     asin={book.asin}
                     initialCode={storeCode}
