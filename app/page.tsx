@@ -10,6 +10,9 @@ import { detectStoreCode } from "@/lib/detect-store";
 import { SiteFooter } from "@/components/SiteFooter";
 import { BrandMark } from "@/components/BrandMark";
 import { jsonLdScript } from "@/lib/jsonld";
+import { HolidayBanner } from "@/components/HolidayBanner";
+import { GiftIcon } from "@/components/GiftIcon";
+import { isGiftSeason } from "@/lib/holiday";
 import {
   BEST_RATING,
   getBookReviews,
@@ -179,6 +182,7 @@ export default async function Home() {
     ]);
 
   const bookJsonLd = buildBookJsonLd(aggregateRatingJsonLd);
+  const giftSeason = isGiftSeason();
 
   return (
     <main>
@@ -198,7 +202,9 @@ export default async function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(faqJsonLd) }}
       />
-      <section className="hero" id="home">
+      {giftSeason && <HolidayBanner />}
+      <section className={giftSeason ? "hero festive" : "hero"} id="home">
+        {giftSeason && <div className="heroSnow" aria-hidden="true" />}
         <nav className="nav" aria-label="Primary">
           <a className="brand" href="#home" aria-label="Aftab Arbiyani home">
             <BrandMark size={26} className="brandMark" />
@@ -209,6 +215,12 @@ export default async function Home() {
             <a href="#books">Books</a>
             <Link href="/blog">Blog</Link>
             <a href="#questions">Q&A</a>
+            {giftSeason && (
+              <Link className="navGift" href="/arc">
+                <GiftIcon size={16} />
+                Free gift
+              </Link>
+            )}
           </div>
         </nav>
 
@@ -223,18 +235,40 @@ export default async function Home() {
               find out what happened before the civil authorities arrive. She has
               seven days, and six novices.
             </p>
-            <div className="actions">
-              <BuyOnAmazon
-                asin="B0GX33TZC3"
-                initialCode={storeCode}
-                variant="primary"
-                showSwitcher={false}
-                label="Get The Probationers"
-              />
-              <a className="button secondary" href="#books">
-                View books
-              </a>
-            </div>
+            {giftSeason ? (
+              <>
+                <div className="actions">
+                  <Link className="button giftButton" href="/arc">
+                    <GiftIcon size={22} />
+                    Claim your free copy
+                  </Link>
+                  <BuyOnAmazon
+                    asin="B0GX33TZC3"
+                    initialCode={storeCode}
+                    variant="secondary"
+                    showSwitcher={false}
+                    label="Buy The Probationers"
+                  />
+                </div>
+                <p className="giftHeroNote">
+                  This Christmas, read it free in your browser. No card, no
+                  download, and a review is never required.
+                </p>
+              </>
+            ) : (
+              <div className="actions">
+                <BuyOnAmazon
+                  asin="B0GX33TZC3"
+                  initialCode={storeCode}
+                  variant="primary"
+                  showSwitcher={false}
+                  label="Get The Probationers"
+                />
+                <a className="button secondary" href="#books">
+                  View books
+                </a>
+              </div>
+            )}
           </div>
 
           <div className="coverStage">
@@ -246,6 +280,11 @@ export default async function Home() {
               sizes="(max-width: 820px) 310px, 390px"
               priority
             />
+            {giftSeason && (
+              <Link className="coverRibbon" href="/arc">
+                Free this Christmas
+              </Link>
+            )}
           </div>
         </div>
       </section>
