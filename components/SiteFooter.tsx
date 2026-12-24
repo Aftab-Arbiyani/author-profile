@@ -33,6 +33,7 @@ export async function SiteFooter() {
           <Link href="/about">About</Link>
           <Link href="/blog">Blog</Link>
           <Link href="/press">Press</Link>
+          <Link href="/arc">Christmas Gift</Link>
         </nav>
         <nav className="footerGroup" aria-label="Find the book">
           <span className="footerGroupTitle">Find the book</span>

@@ -10,12 +10,13 @@ import { detectStoreCode } from "@/lib/detect-store";
 import { SiteFooter } from "@/components/SiteFooter";
 import { BrandMark } from "@/components/BrandMark";
 import { jsonLdScript } from "@/lib/jsonld";
+import { HolidayBanner } from "@/components/HolidayBanner";
+import { GiftIcon } from "@/components/GiftIcon";
+import { isGiftSeason } from "@/lib/holiday";
 import {
-  REVIEWS,
-  AVERAGE_RATING,
-  REVIEW_COUNT,
   BEST_RATING,
-  aggregateRatingJsonLd,
+  getBookReviews,
+  reviewSourceLabel,
   starString,
   formatReviewMonth,
 } from "@/lib/reviews";
@@ -80,25 +81,31 @@ const websiteJsonLd = {
   publisher: { "@id": "https://www.aftabarbiyani.com/#person" },
 };
 
-const bookJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Book",
-  "@id": "https://www.aftabarbiyani.com/#book-the-probationers",
-  name: "The Probationers",
-  // Point at the on-site book page (canonical), not Amazon — the detailed
-  // per-edition markup (Kindle + paperback) lives there via workExample.
-  url: "https://www.aftabarbiyani.com/books/the-probationers",
-  author: { "@id": "https://www.aftabarbiyani.com/#person" },
-  genre: "Psychological Mystery",
-  inLanguage: "en",
-  datePublished: "2026-05-15",
-  image: "https://www.aftabarbiyani.com/the-probationers-cover.jpeg",
-  description:
-    "Six postulants. One snowbound Benedictine abbey in the Umbrian hills. A novice master found dead beneath the bell tower, and a truth hidden inside a lifetime of devotion. A locked-room mystery about faith, belonging, and the private bargains people make to remain inside the worlds they love.",
-  aggregateRating: aggregateRatingJsonLd,
-  // Purchase data (per-edition offers) lives once on the book page's Book node
-  // via workExample; this home node is a lightweight reference to the same @id.
-};
+// The rating is fetched per request (Amazon reviews merged with approved ARC
+// reviews), so this node is built in the component. Per-review Review nodes are
+// deliberately NOT repeated here — they live once, on the book page — and the
+// aggregate is omitted entirely when there are no reviews.
+function buildBookJsonLd(aggregateRatingJsonLd?: object) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Book",
+    "@id": "https://www.aftabarbiyani.com/#book-the-probationers",
+    name: "The Probationers",
+    // Point at the on-site book page (canonical), not Amazon — the detailed
+    // per-edition markup (Kindle + paperback) lives there via workExample.
+    url: "https://www.aftabarbiyani.com/books/the-probationers",
+    author: { "@id": "https://www.aftabarbiyani.com/#person" },
+    genre: "Psychological Mystery",
+    inLanguage: "en",
+    datePublished: "2026-05-15",
+    image: "https://www.aftabarbiyani.com/the-probationers-cover.jpeg",
+    description:
+      "Six postulants. One snowbound Benedictine abbey in the Umbrian hills. A novice master found dead beneath the bell tower, and a truth hidden inside a lifetime of devotion. A locked-room mystery about faith, belonging, and the private bargains people make to remain inside the worlds they love.",
+    ...(aggregateRatingJsonLd ? { aggregateRating: aggregateRatingJsonLd } : {}),
+    // Purchase data (per-edition offers) lives once on the book page's Book node
+    // via workExample; this home node is a lightweight reference to the same @id.
+  };
+}
 
 const questions = [
   {
@@ -167,8 +174,15 @@ const books = [
 ];
 
 export default async function Home() {
-  const posts = await getBlogPosts(3);
-  const storeCode = await detectStoreCode();
+  const [posts, storeCode, { reviews, averageRating, reviewCount, aggregateRatingJsonLd }] =
+    await Promise.all([
+      getBlogPosts(3),
+      detectStoreCode(),
+      getBookReviews("the-probationers"),
+    ]);
+
+  const bookJsonLd = buildBookJsonLd(aggregateRatingJsonLd);
+  const giftSeason = isGiftSeason();
 
   return (
     <main>
@@ -188,7 +202,9 @@ export default async function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(faqJsonLd) }}
       />
-      <section className="hero" id="home">
+      {giftSeason && <HolidayBanner />}
+      <section className={giftSeason ? "hero festive" : "hero"} id="home">
+        {giftSeason && <div className="heroSnow" aria-hidden="true" />}
         <nav className="nav" aria-label="Primary">
           <a className="brand" href="#home" aria-label="Aftab Arbiyani home">
             <BrandMark size={26} className="brandMark" />
@@ -199,6 +215,12 @@ export default async function Home() {
             <a href="#books">Books</a>
             <Link href="/blog">Blog</Link>
             <a href="#questions">Q&A</a>
+            {giftSeason && (
+              <Link className="navGift" href="/arc">
+                <GiftIcon size={16} />
+                Free gift
+              </Link>
+            )}
           </div>
         </nav>
 
@@ -213,18 +235,40 @@ export default async function Home() {
               find out what happened before the civil authorities arrive. She has
               seven days, and six novices.
             </p>
-            <div className="actions">
-              <BuyOnAmazon
-                asin="B0GX33TZC3"
-                initialCode={storeCode}
-                variant="primary"
-                showSwitcher={false}
-                label="Get The Probationers"
-              />
-              <a className="button secondary" href="#books">
-                View books
-              </a>
-            </div>
+            {giftSeason ? (
+              <>
+                <div className="actions">
+                  <Link className="button giftButton" href="/arc">
+                    <GiftIcon size={22} />
+                    Claim your free copy
+                  </Link>
+                  <BuyOnAmazon
+                    asin="B0GX33TZC3"
+                    initialCode={storeCode}
+                    variant="secondary"
+                    showSwitcher={false}
+                    label="Buy The Probationers"
+                  />
+                </div>
+                <p className="giftHeroNote">
+                  This Christmas, read it free in your browser. No card, no
+                  download, and a review is never required.
+                </p>
+              </>
+            ) : (
+              <div className="actions">
+                <BuyOnAmazon
+                  asin="B0GX33TZC3"
+                  initialCode={storeCode}
+                  variant="primary"
+                  showSwitcher={false}
+                  label="Get The Probationers"
+                />
+                <a className="button secondary" href="#books">
+                  View books
+                </a>
+              </div>
+            )}
           </div>
 
           <div className="coverStage">
@@ -236,6 +280,11 @@ export default async function Home() {
               sizes="(max-width: 820px) 310px, 390px"
               priority
             />
+            {giftSeason && (
+              <Link className="coverRibbon" href="/arc">
+                Free this Christmas
+              </Link>
+            )}
           </div>
         </div>
       </section>
@@ -350,28 +399,42 @@ export default async function Home() {
       <section className="section split" id="reviews">
         <div>
           <p className="eyebrow">Reader reviews</p>
-          <h2>Five stars from early readers.</h2>
-          <p
-            className="ratingSummary"
-            aria-label={`Rated ${AVERAGE_RATING} out of ${BEST_RATING} from ${REVIEW_COUNT} verified reviews`}
-          >
-            <span className="ratingStars" aria-hidden="true">
-              {starString(AVERAGE_RATING)}
-            </span>
-            {AVERAGE_RATING.toFixed(1)} · {REVIEW_COUNT} verified reviews
-          </p>
+          {/* Heading follows the real average — it must never claim five stars
+              once a merged ARC review pulls the average below it. */}
+          <h2>
+            {averageRating === BEST_RATING
+              ? "Five stars from early readers."
+              : "What early readers say."}
+          </h2>
+          {reviewCount > 0 && (
+            <p
+              className="ratingSummary"
+              aria-label={`Rated ${averageRating} out of ${BEST_RATING} from ${reviewCount} reader reviews`}
+            >
+              <span className="ratingStars" aria-hidden="true">
+                {starString(averageRating)}
+              </span>
+              {averageRating.toFixed(1)} · {reviewCount} reader{" "}
+              {reviewCount === 1 ? "review" : "reviews"}
+            </p>
+          )}
         </div>
         <div className="prose">
           <div className="reviewList">
-            {REVIEWS.map((r) => (
-              <figure className="reviewCard" key={r.name}>
+            {/* A preview — the full list lives on the book page. */}
+            {reviews.slice(0, 3).map((r) => (
+              <figure
+                className="reviewCard"
+                key={`${r.source}-${r.name}-${r.date}`}
+              >
                 <div className="reviewStars" aria-hidden="true">
                   {starString(r.rating)}
                 </div>
                 <p className="reviewTitle">{r.title}</p>
                 <blockquote className="reviewQuote">{r.body}</blockquote>
                 <figcaption className="reviewMeta">
-                  {r.name} · Verified purchase · {formatReviewMonth(r.date)}
+                  {r.name} · {reviewSourceLabel(r.source)} ·{" "}
+                  {formatReviewMonth(r.date)}
                 </figcaption>
               </figure>
             ))}
@@ -426,6 +489,12 @@ export default async function Home() {
         <div>
           <p className="eyebrow">Newsletter</p>
           <h2>Get early access to the next mystery.</h2>
+          <p className="arcCrossLink">
+            This Christmas, read The Probationers free.{" "}
+            <Link className="textLink" href="/arc">
+              Get your copy →
+            </Link>
+          </p>
         </div>
         <SubscribeForm />
       </section>
