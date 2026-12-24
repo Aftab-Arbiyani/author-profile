@@ -1,14 +1,23 @@
+import nodemailer, { type Transporter } from "nodemailer";
+
 /**
  * Transactional email for the ARC reader program, sent via Brevo.
  *
- * Follows the same graceful-degradation convention as lib/firestore.ts: when
- * BREVO_API_KEY is missing every send returns "not-configured" instead of
- * throwing, so flows that trigger email (apply, approve, sign-in) still
- * complete — the email is simply skipped and logged.
+ * Two ways in, picked by which credentials are set:
  *
- * Talks to Brevo's REST API with `fetch` rather than the `@getbrevo/brevo`
- * SDK. It is a single POST, so the SDK would buy nothing but a large dependency
- * and its bundling quirks under Next.js.
+ *   1. SMTP relay — BREVO_SMTP_LOGIN + BREVO_SMTP_KEY (an `xsmtpsib-` key from
+ *      Brevo → SMTP & API → SMTP). Sent with nodemailer over STARTTLS to
+ *      smtp-relay.brevo.com:587. Preferred when both are set.
+ *   2. REST API — BREVO_API_KEY (an `xkeysib-` key from the API keys tab),
+ *      a single `fetch` POST, no SDK.
+ *
+ * The two key types are not interchangeable: an SMTP key sent to the REST API
+ * is rejected with 401 "Key not found", and vice versa.
+ *
+ * Follows the same graceful-degradation convention as lib/firestore.ts: with no
+ * credentials every send returns "not-configured" instead of throwing, so flows
+ * that trigger email (apply, approve, sign-in) still complete — the email is
+ * simply skipped and logged.
  */
 
 export type SendResult = "sent" | "not-configured" | "error";
@@ -20,6 +29,9 @@ const DEFAULT_FROM = "Aftab Arbiyani <arc@aftabarbiyani.com>";
 
 const BREVO_ENDPOINT = "https://api.brevo.com/v3/smtp/email";
 
+const DEFAULT_SMTP_HOST = "smtp-relay.brevo.com";
+const DEFAULT_SMTP_PORT = 587;
+
 /**
  * Ceiling on a single send.
  *
@@ -30,8 +42,65 @@ const BREVO_ENDPOINT = "https://api.brevo.com/v3/smtp/email";
  */
 const SEND_TIMEOUT_MS = 10_000;
 
+type Delivery =
+  | { kind: "smtp"; host: string; port: number; login: string; key: string }
+  | { kind: "api"; key: string };
+
+function delivery(): Delivery | null {
+  const login = process.env.BREVO_SMTP_LOGIN?.trim();
+  const smtpKey = process.env.BREVO_SMTP_KEY?.trim();
+
+  if (login && smtpKey) {
+    const port = Number(process.env.BREVO_SMTP_PORT);
+    return {
+      kind: "smtp",
+      host: process.env.BREVO_SMTP_HOST?.trim() || DEFAULT_SMTP_HOST,
+      port: Number.isInteger(port) && port > 0 ? port : DEFAULT_SMTP_PORT,
+      login,
+      key: smtpKey,
+    };
+  }
+
+  const apiKey = process.env.BREVO_API_KEY?.trim();
+  return apiKey ? { kind: "api", key: apiKey } : null;
+}
+
 export function hasEmailConfig() {
-  return Boolean(process.env.BREVO_API_KEY);
+  return delivery() !== null;
+}
+
+// One transporter per credential set, reused across sends within a
+// warm serverless instance. Rebuilt if the credentials change (dev reloads).
+let cachedTransport: { id: string; transporter: Transporter } | null = null;
+
+function smtpTransport(d: Extract<Delivery, { kind: "smtp" }>) {
+  const id = `${d.host}:${d.port}:${d.login}:${d.key}`;
+
+  if (cachedTransport?.id !== id) {
+    cachedTransport = {
+      id,
+      transporter: nodemailer.createTransport({
+        host: d.host,
+        port: d.port,
+        // 465 is implicit TLS; 587/2525 upgrade with STARTTLS, which is then
+        // required so credentials never cross the wire in clear text.
+        secure: d.port === 465,
+        requireTLS: d.port !== 465,
+        auth: { user: d.login, pass: d.key },
+        connectionTimeout: SEND_TIMEOUT_MS,
+        greetingTimeout: SEND_TIMEOUT_MS,
+        socketTimeout: SEND_TIMEOUT_MS,
+      }),
+    };
+  }
+
+  return cachedTransport.transporter;
+}
+
+/** RFC 5322 From header from the parsed sender. */
+function fromHeader() {
+  const { name, email } = sender();
+  return name ? { name, address: email } : email;
 }
 
 /**
@@ -78,13 +147,56 @@ async function send(
   subject: string,
   html: string,
 ): Promise<SendResult> {
-  const apiKey = process.env.BREVO_API_KEY;
+  const d = delivery();
 
-  if (!apiKey) {
-    console.warn(`[${fnName}] BREVO_API_KEY not set — email to ${to} skipped.`);
+  if (!d) {
+    console.warn(
+      `[${fnName}] No Brevo credentials (BREVO_SMTP_LOGIN + BREVO_SMTP_KEY, or BREVO_API_KEY) — email to ${to} skipped.`,
+    );
     return "not-configured";
   }
 
+  return d.kind === "smtp"
+    ? sendViaSmtp(fnName, d, to, subject, html)
+    : sendViaApi(fnName, d.key, to, subject, html);
+}
+
+async function sendViaSmtp(
+  fnName: string,
+  d: Extract<Delivery, { kind: "smtp" }>,
+  to: string,
+  subject: string,
+  html: string,
+): Promise<SendResult> {
+  try {
+    await smtpTransport(d).sendMail({
+      from: fromHeader(),
+      to,
+      subject,
+      html,
+    });
+    return "sent";
+  } catch (err) {
+    // Log only the SMTP status, never the message: for a magic-link send `html`
+    // holds a live single-use credential. nodemailer's error message describes
+    // the server reply (e.g. "535 Authentication failed"), not the payload.
+    const e = err as { responseCode?: number; code?: string; message?: string };
+    console.error(
+      `[${fnName}] Brevo SMTP send failed:`,
+      e.responseCode ?? e.code ?? "",
+      e.message ?? err,
+    );
+    return "error";
+  }
+}
+
+async function sendViaApi(
+  fnName: string,
+  apiKey: string,
+  to: string,
+  subject: string,
+  html: string,
+): Promise<SendResult> {
   try {
     const res = await fetch(BREVO_ENDPOINT, {
       method: "POST",
@@ -118,7 +230,10 @@ async function send(
         detail = "(no response body)";
       }
 
-      console.error(`[${fnName}] Brevo returned ${res.status}: ${detail}`);
+      const hint = apiKey.startsWith("xsmtpsib-")
+        ? " (BREVO_API_KEY holds an SMTP key — move it to BREVO_SMTP_KEY and set BREVO_SMTP_LOGIN)"
+        : "";
+      console.error(`[${fnName}] Brevo returned ${res.status}: ${detail}${hint}`);
       return "error";
     }
 

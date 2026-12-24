@@ -46,7 +46,9 @@ Create a `.env.local` in the project root (see `.env.example`). Get the Firebase
 | `NEXT_PUBLIC_SITE_URL`  | no       | Canonical site URL (defaults to `https://www.aftabarbiyani.com`); used for metadata, sitemap, and canonicals |
 | `ARC_SESSION_SECRET`    | for ARC  | HMAC key for ARC reader sessions (`openssl rand -hex 32`); sign-in is disabled below 32 chars                |
 | `ARC_WATERMARK_SECRET`  | for ARC  | HMAC key for the invisible per-reader manuscript fingerprint (`openssl rand -hex 32`); must differ from `ARC_SESSION_SECRET` |
-| `BREVO_API_KEY`         | for ARC  | Brevo API key — magic-link sign-in and application/approval emails                                           |
+| `BREVO_SMTP_LOGIN`      | for ARC  | Brevo SMTP login (SMTP & API → SMTP). With `BREVO_SMTP_KEY`, sends via smtp-relay.brevo.com:587 |
+| `BREVO_SMTP_KEY`        | for ARC  | Brevo SMTP key (`xsmtpsib-…`) — magic-link sign-in and application/approval emails |
+| `BREVO_API_KEY`         | alt.     | Brevo REST API key (`xkeysib-…`), used instead when the SMTP pair is not set |
 | `EMAIL_FROM`            | no       | Sender for ARC emails, on a Brevo-authenticated domain (defaults to `Aftab Arbiyani <arc@aftabarbiyani.com>`) |
 | `ARC_NOTIFY_EMAIL`      | no       | Author's address for new-application notifications                                                          |
 
@@ -64,13 +66,15 @@ BLOG_ADMIN_PASSWORD=choose_a_private_password
 BLOG_ADMIN_SESSION_SECRET=$(openssl rand -hex 32)
 ARC_SESSION_SECRET=$(openssl rand -hex 32)
 ARC_WATERMARK_SECRET=$(openssl rand -hex 32)
-BREVO_API_KEY=xkeysib-your_api_key
+BREVO_SMTP_LOGIN=your_login@smtp-brevo.com
+BREVO_SMTP_KEY=xsmtpsib-your_smtp_key
+# or: BREVO_API_KEY=xkeysib-your_api_key
 # NEXT_PUBLIC_SITE_URL=https://www.aftabarbiyani.com
 # EMAIL_FROM="Aftab Arbiyani <arc@aftabarbiyani.com>"
 # ARC_NOTIFY_EMAIL=you@example.com
 ```
 
-Without Firebase configured, the site still runs — the blog simply shows no posts and subscribe returns "not configured." Without `BREVO_API_KEY`, ARC sign-in returns a 503 and application/approval emails are skipped (logged as `not-configured`).
+Without Firebase configured, the site still runs — the blog simply shows no posts and subscribe returns "not configured." Without Brevo credentials (the SMTP pair or `BREVO_API_KEY`), ARC sign-in returns a 503 and application/approval emails are skipped (logged as `not-configured`).
 
 Without `ARC_WATERMARK_SECRET`, chapters are served with **no** invisible
 fingerprint and a leak cannot be attributed to a reader. This is logged loudly

@@ -65,7 +65,7 @@ export default async function AdminHomePage() {
   }
   if (!hasEmailConfig()) {
     setup.push({
-      label: "BREVO_API_KEY",
+      label: "BREVO_SMTP_LOGIN + BREVO_SMTP_KEY (or BREVO_API_KEY)",
       detail:
         "Not set — approval emails and magic links are never sent. Copy sign-in links manually from the Readers page.",
     });
